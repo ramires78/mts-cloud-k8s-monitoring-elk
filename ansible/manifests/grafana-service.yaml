@@ -1,0 +1,24 @@
+# Делаю постоянный адрес для графаны внутри кубера
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: grafana
+  namespace: monitoring
+
+spec:
+  # Пока оставляю доступ только внутри кубера
+  loadBalancerSourceRanges:
+    - 203.0.113.10/32
+    - 203.0.113.20/32
+  type: LoadBalancer
+
+  # Подключаю сервис к подам графанф
+  selector:
+    app: grafana
+
+  # Направляю запросы на порт графаны
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

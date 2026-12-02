@@ -1,0 +1,20 @@
+# Локальные файлы Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Локальные настройки и секреты
+terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Конфигурация доступа к Kubernetes
+.kubeconfig
+kubeconfig
+kubeconfig.yaml
+
+# Локальные файлы не заливаю на гит
+terraform.rc
+imports.tf.disabled
+.DS_Store

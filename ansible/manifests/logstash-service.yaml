@@ -1,0 +1,22 @@
+# Делаю постоянный адрес для логсташа внутри кубера
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: logstash
+  namespace: logging
+
+spec:
+  # Снаружи доступ не открываю
+  type: ClusterIP
+
+  # Подключаю сервис к подам логсташа
+  selector:
+    app: logstash
+
+  # Направляю логи на нужный порт
+  ports:
+    - name: tcp
+      port: 5000
+      targetPort: 5000
+      protocol: TCP

@@ -1,0 +1,53 @@
+# Запускаю логсташ в кубере
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: logstash
+  namespace: logging
+
+spec:
+  # Одного логсташа пока хватит
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: logstash
+
+  template:
+    metadata:
+      labels:
+        app: logstash
+
+    spec:
+      containers:
+        - name: logstash
+
+          # Беру образ из мтс
+          image: registry.mwsapis.ru/my-project/containers/logstash:9.5.6
+
+          # Открываю порт для приема логов
+          ports:
+            - containerPort: 5000
+
+          # Выделяю память для java
+          env:
+            - name: LS_JAVA_OPTS
+              value: "-Xms1g -Xmx1g"
+
+          # Ограничиваю расход памяти
+          resources:
+            requests:
+              memory: 2Gi
+            limits:
+              memory: 3Gi
+
+          # Подключаю свои настройки
+          volumeMounts:
+            - name: pipeline
+              mountPath: /usr/share/logstash/pipeline
+
+      volumes:
+        - name: pipeline
+          configMap:
+            name: logstash-config

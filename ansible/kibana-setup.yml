@@ -1,0 +1,75 @@
+---
+# Жду пока кибана полностью запустится
+- name: Проверяю готовность кибаны
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig={{ playbook_dir }}/../.kubeconfig
+      - -n
+      - logging
+      - exec
+      - deploy/logstash
+      - --
+      - curl
+      - -fsS
+      - --max-time
+      - "10"
+      - http://kibana:5601/api/status
+  register: kibana_status
+  until: >
+    kibana_status.rc == 0 and
+    (kibana_status.stdout | from_json).status.overall.level == 'available'
+  retries: 60
+  delay: 10
+  changed_when: false
+
+# Создаю представление для логов нашего приложения
+- name: Настраиваю просмотр логов в кибане
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig={{ playbook_dir }}/../.kubeconfig
+      - -n
+      - logging
+      - exec
+      - deploy/logstash
+      - --
+      - curl
+      - -fsS
+      - --max-time
+      - "15"
+      - -X
+      - POST
+      - -H
+      - "kbn-xsrf: true"
+      - -H
+      - "Content-Type: application/json"
+      - -d
+      - '{"data_view":{"title":"app-logs","name":"app-logs","timeFieldName":"@timestamp","allowNoIndex":true},"override":true}'
+      - http://kibana:5601/api/data_views/data_view
+  register: kibana_data_view
+
+# Выбираю наши логи по умолчанию
+- name: Устанавливаю представление логов по умолчанию
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig={{ playbook_dir }}/../.kubeconfig
+      - -n
+      - logging
+      - exec
+      - deploy/logstash
+      - --
+      - curl
+      - -fsS
+      - --max-time
+      - "15"
+      - -X
+      - POST
+      - -H
+      - "kbn-xsrf: true"
+      - -H
+      - "Content-Type: application/json"
+      - -d
+      - '{"data_view_id":"{{ (kibana_data_view.stdout | from_json).data_view.id }}","force":true}'
+      - http://kibana:5601/api/data_views/default

@@ -1,0 +1,44 @@
+# Сообщаем куберу какой объект создаю
+apiVersion: v1
+kind: ConfigMap
+
+# Даем настройкам имя и указываем где их хранить
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+
+# Тут лежит файл с настройками промитеуса
+data:
+  prometheus.yml: |
+
+    # Общие настройки промитеуса
+    global:
+
+      # Каждые 15 секунд собираем метрики
+      scrape_interval: 15s
+
+    # Указываю откуда собирать метрики
+    scrape_configs:
+
+      # Пока промитеус следит сам за собой
+      - job_name: prometheus
+
+        # Адрес откуда забираем данные
+        static_configs:
+          - targets:
+              - localhost:9090
+
+      # Нахожу все ноды кубера и собираю метрики kubelet
+      - job_name: kubernetes-nodes
+        scheme: https
+        metrics_path: /metrics
+        kubernetes_sd_configs:
+          - role: node
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_node_address_InternalIP]
+            target_label: __address__
+            replacement: ${1}:10250

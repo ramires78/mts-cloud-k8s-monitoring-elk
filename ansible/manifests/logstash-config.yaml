@@ -1,0 +1,25 @@
+# Сохраняю настройки логсташа в кубере
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: logstash-config
+  namespace: logging
+
+data:
+  pipeline.conf: |
+    # Принимаю логи по сети
+    input {
+      tcp {
+        port => 5000
+        codec => json
+      }
+    }
+
+    # Отправляю полученные логи в эластик
+    output {
+      elasticsearch {
+        hosts => ["http://elasticsearch:9200"]
+        index => "app-logs"
+      }
+    }

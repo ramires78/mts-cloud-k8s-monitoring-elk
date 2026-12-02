@@ -1,0 +1,158 @@
+---
+- name: Разворачиваю приложений в Кубере
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Создаю пространств имен в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ item }}"
+      loop:
+        - application
+        - monitoring
+        - logging
+
+    - name: Устанавливаю тестового приложения в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/application.yaml"
+
+    - name: Настраиваю доступа к тестовому приложению в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/application-service.yaml"
+
+    # Даю промитеусу доступ к метрикам кубера
+    - name: Настраиваю права промитеуса
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/prometheus-rbac.yaml"
+
+    - name: Загружаю настроек промитеуса в Кубер
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/prometheus-config.yaml"
+
+    - name: Запускаю промитеус в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/prometheus.yaml"
+
+    - name: Делаю внутренний адрес для промитеуса
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/prometheus-service.yaml"
+
+    - name: Загружаем настройки графаны в кубер
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/grafana-config.yaml"
+
+    - name: Запускаю графану в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/grafana.yaml"
+
+    - name: Создаю внутренний адрес для графаны
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/grafana-service.yaml"
+
+    - name: Загружаю настройки эластика в кубер
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/elasticsearch-config.yaml"
+      notify: Перезапускаю эластик после изменения настроек
+
+    - name: Запускаю эластик в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/elasticsearch.yaml"
+
+    - name: Создаю внутренний адрес для эластика
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/elasticsearch-service.yaml"
+
+    - name: Загружаю настройки логсташа в кубер
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/logstash-config.yaml"
+
+    - name: Запускаю логсташ в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/logstash.yaml"
+
+    - name: Создаю внутренний адрес для логсташа
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/logstash-service.yaml"
+
+    - name: Запускаю кибану в кубере
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/kibana.yaml"
+
+    - name: Создаю внутренний адрес для кибаны
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/kibana-service.yaml"
+
+    - name: Загружаю настройки флюент бита в кубер
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/fluent-bit-config.yaml"
+
+    - name: Запускаю флюент бит на всех нодах кубера
+      kubernetes.core.k8s:
+        kubeconfig: "{{ playbook_dir }}/../.kubeconfig"
+        state: present
+        src: "{{ playbook_dir }}/manifests/fluent-bit.yaml"
+
+    # Выполняю отложенные перезапуски перед настройкой кибаны
+    - name: Применяю изменения настроек
+      ansible.builtin.meta: flush_handlers
+
+    # Настраиваю просмотр логов в кибане
+    - name: Настраиваю кибану
+      ansible.builtin.import_tasks: kibana-setup.yml
+
+
+  handlers:
+    # Перезапускаю эластик только когда поменял его настройки
+    - name: Перезапускаю эластик после изменения настроек
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig={{ playbook_dir }}/../.kubeconfig
+          - -n
+          - logging
+          - rollout
+          - restart
+          - deployment/elasticsearch

@@ -1,0 +1,22 @@
+# Сохраняю настройки эластика в кубере
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: elasticsearch-config
+  namespace: logging
+
+data:
+  elasticsearch.yml: |
+    # Даю кластеру название
+    cluster.name: logging
+
+    # Запускаю один экземпляр эластика
+    discovery.type: single-node
+
+    # Разрешаю логсташу подключаться к эластику по сети
+    network.host: 0.0.0.0
+    node.store.allow_mmap: false
+
+    # Для учебного стенда отключаю проверку пароля
+    xpack.security.enabled: false

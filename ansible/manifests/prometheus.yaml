@@ -1,0 +1,48 @@
+# Просим kuber запустить Prometheus
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: prometheus
+  namespace: monitoring
+
+spec:
+  # Нам пока хватит одного экземпляра
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: prometheus
+
+  template:
+    metadata:
+      labels:
+        app: prometheus
+
+    spec:
+      # Запускаю промитеус с правами на чтение метрик кубера
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+
+          # Беру образ из нашего хранилища в мтс
+          image: registry.mwsapis.ru/my-project/containers/prometheus:v3.16.0
+
+          ports:
+            - containerPort: 9090
+
+          # Показываю промитеусу где лежат настройки
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --config.auto-reload
+            - --config.auto-reload-interval=30s
+
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+
+      # Подключаю настройки которые сделали раньше
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config

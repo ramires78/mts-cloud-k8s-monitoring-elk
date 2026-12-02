@@ -1,0 +1,40 @@
+# Прошу кубер поднять графану
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: grafana
+  namespace: monitoring
+
+spec:
+  # Одной графаны нам хватит
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: grafana
+
+  template:
+    metadata:
+      labels:
+        app: grafana
+
+    spec:
+      containers:
+        - name: grafana
+
+          # Образ беру из нашего хранилища в мтс
+          image: registry.mwsapis.ru/my-project/containers/grafana:13.3.2
+
+          ports:
+            - containerPort: 3000
+
+          # Подключаю настройки графаны
+          volumeMounts:
+            - name: config
+              mountPath: /etc/grafana/provisioning/datasources
+
+      volumes:
+        - name: config
+          configMap:
+            name: grafana-config

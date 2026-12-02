@@ -1,0 +1,21 @@
+# Делаю постоянный адрес для эластика внутри кубера
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: elasticsearch
+  namespace: logging
+
+spec:
+  # Снаружи доступ не открываю
+  type: ClusterIP
+
+  # Подключаю сервис к подам эластика
+  selector:
+    app: elasticsearch
+
+  # Направляю запросы на порт эластика
+  ports:
+    - name: http
+      port: 9200
+      targetPort: 9200

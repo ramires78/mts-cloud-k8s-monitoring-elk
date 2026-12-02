@@ -1,0 +1,25 @@
+# Делаю постоянный адрес для кибаны внутри кубера
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: kibana
+  namespace: logging
+
+spec:
+  # Пока не открываю доступ из интернета
+  loadBalancerSourceRanges:
+    - 203.0.113.10/32
+    - 203.0.113.20/32
+  type: LoadBalancer
+
+  # Подключаю сервис к подам кибаны
+  selector:
+    app: kibana
+
+  # Направляю запросы на порт кибаны
+  ports:
+    - name: http
+      port: 5601
+      targetPort: 5601
+      protocol: TCP

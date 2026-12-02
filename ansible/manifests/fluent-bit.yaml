@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: DaemonSet
+
+metadata:
+  name: fluent-bit
+  namespace: logging
+
+spec:
+  selector:
+    matchLabels:
+      app: fluent-bit
+
+  template:
+    metadata:
+      labels:
+        app: fluent-bit
+
+    spec:
+      containers:
+        - name: fluent-bit
+          image: registry.mwsapis.ru/my-project/containers/fluent-bit:5.2.1
+
+          args:
+            - -c
+            - /fluent-bit/etc/fluent-bit.yaml
+
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: 50m
+            limits:
+              memory: 256Mi
+
+          volumeMounts:
+            # Подключаю настройки флюент бита
+            - name: config
+              mountPath: /fluent-bit/etc/fluent-bit.yaml
+              subPath: fluent-bit.yaml
+
+            # Даю доступ к логам контейнеров
+            - name: containers
+              mountPath: /var/log/containers
+              readOnly: true
+
+            # Подключаю сами файлы логов
+            - name: pods
+              mountPath: /var/log/pods
+              readOnly: true
+
+      volumes:
+        - name: config
+          configMap:
+            name: fluent-bit-config
+
+        - name: containers
+          hostPath:
+            path: /var/log/containers
+
+        - name: pods
+          hostPath:
+            path: /var/log/pods

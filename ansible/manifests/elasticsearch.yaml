@@ -1,0 +1,59 @@
+# Запускаю эластик в кубере
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: elasticsearch
+  namespace: logging
+
+spec:
+  # Пока запускаю один эластик
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: elasticsearch
+
+  template:
+    metadata:
+      labels:
+        app: elasticsearch
+
+    spec:
+      containers:
+        - name: elasticsearch
+
+          # Беру образ из мтс
+          image: registry.mwsapis.ru/my-project/containers/elasticsearch:9.5.6
+
+          ports:
+            - containerPort: 9200
+
+          # Выделяю память для java
+          env:
+            - name: ES_JAVA_OPTS
+              value: "-Xms2g -Xmx2g"
+
+          # Ограничиваю сколько памяти может занять контейнер
+          resources:
+            requests:
+              memory: 4Gi
+            limits:
+              memory: 6Gi
+
+          # Подключаю настройки и место для данных
+          volumeMounts:
+            - name: config
+              mountPath: /usr/share/elasticsearch/config/elasticsearch.yml
+              subPath: elasticsearch.yml
+
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+
+      volumes:
+        - name: config
+          configMap:
+            name: elasticsearch-config
+
+        - name: data
+          emptyDir: {}

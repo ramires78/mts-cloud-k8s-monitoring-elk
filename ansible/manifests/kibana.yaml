@@ -1,0 +1,43 @@
+# Запускаю кибану в кубере
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: kibana
+  namespace: logging
+
+spec:
+  # Одной кибаны мне хватит
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: kibana
+
+  template:
+    metadata:
+      labels:
+        app: kibana
+
+    spec:
+      containers:
+        - name: kibana
+
+          # Беру образ из мтс
+          image: registry.mwsapis.ru/my-project/containers/kibana:9.5.6
+
+          # Открываю порт кибаны
+          ports:
+            - containerPort: 5601
+
+          # Указываю куда кибане подключаться
+          env:
+            - name: ELASTICSEARCH_HOSTS
+              value: '["http://elasticsearch:9200"]'
+
+          # Ограничиваю расход памяти
+          resources:
+            requests:
+              memory: 1Gi
+            limits:
+              memory: 3Gi

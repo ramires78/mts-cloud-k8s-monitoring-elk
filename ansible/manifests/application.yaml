@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: httpbin
+  namespace: application
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: httpbin
+
+  template:
+    metadata:
+      labels:
+        app: httpbin
+
+    spec:
+      containers:
+        - name: httpbin
+          image: registry.mwsapis.ru/mws-mk8s-images/customer/go-httpbin:v2.15.0
+
+          ports:
+            - containerPort: 8080
